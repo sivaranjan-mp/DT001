@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS · IOT CONTROL ARRAY</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --c-bg:        #03070f;
+  --c-bg1:       #060e1a;
+  --c-bg2:       #080f1e;
+  --c-panel:     rgba(6,14,28,0.85);
+  --c-glass:     rgba(0,200,255,0.04);
+  --c-cyan:      #00e5ff;
+  --c-blue:      #1a6fff;
+  --c-purple:    #a020ff;
+  --c-green:     #00ffa3;
+  --c-pink:      #ff2d78;
+  --c-amber:     #ffae00;
+  --c-red:       #ff1744;
+  --glow-cyan:   0 0 12px rgba(0,229,255,.7), 0 0 40px rgba(0,229,255,.25);
+  --glow-green:  0 0 12px rgba(0,255,163,.7), 0 0 40px rgba(0,255,163,.25);
+  --glow-purple: 0 0 12px rgba(160,32,255,.7),0 0 40px rgba(160,32,255,.25);
+  --glow-pink:   0 0 12px rgba(255,45,120,.7), 0 0 40px rgba(255,45,120,.25);
+  --glow-amber:  0 0 12px rgba(255,174,0,.7),  0 0 40px rgba(255,174,0,.25);
+  --border-dim:  rgba(0,229,255,.12);
+  --border-mid:  rgba(0,229,255,.28);
+  --nav-w:       68px;
+  --nav-w-open:  220px;
+  --hdr-h:       56px;
+  --font-display:'Orbitron', sans-serif;
+  --font-ui:     'Rajdhani', sans-serif;
+  --font-mono:   'Share Tech Mono', monospace;
+  --ease-expo:   cubic-bezier(.19,1,.22,1);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  background:var(--c-bg);
+  color:#c8e8f8;
+  font-family:var(--font-ui);
+  font-size:15px;
+  overflow:hidden;
+  cursor:crosshair;
+}
+body::before{
+  content:'';
+  position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 10%, rgba(26,111,255,.09) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(160,32,255,.08) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 60% at 50% 50%, rgba(0,229,255,.04) 0%, transparent 70%),
+    repeating-linear-gradient(0deg,   transparent, transparent 39px, rgba(0,229,255,.025) 39px, rgba(0,229,255,.025) 40px),
+    repeating-linear-gradient(90deg,  transparent, transparent 39px, rgba(0,229,255,.025) 39px, rgba(0,229,255,.025) 40px);
+  pointer-events:none;
+}
+body::after{
+  content:'';
+  position:fixed;inset:0;z-index:1;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06) 2px,rgba(0,0,0,.06) 4px);
+  pointer-events:none;
+}
+
+/* ── LAYOUT ── */
+#app{
+  position:relative;z-index:2;
+  display:grid;
+  grid-template-rows:var(--hdr-h) 1fr;
+  grid-template-columns:var(--nav-w) 1fr;
+  height:100vh;
+  transition:grid-template-columns .4s var(--ease-expo);
+}
+#app.nav-open{grid-template-columns:var(--nav-w-open) 1fr;}
+
+/* ── HEADER ── */
+#header{
+  grid-column:1/-1;
+  display:flex;align-items:center;gap:16px;
+  padding:0 20px 0 0;
+  border-bottom:1px solid var(--border-dim);
+  background:rgba(3,7,15,.94);
+  backdrop-filter:blur(20px);
+  position:relative;z-index:50;
+  box-shadow:0 1px 0 var(--border-dim),0 4px 30px rgba(0,0,0,.7);
+}
+.hdr-brand{
+  display:flex;align-items:center;gap:0;
+  width:var(--nav-w);flex-shrink:0;
+  padding-left:14px;
+  border-right:1px solid var(--border-dim);
+  height:100%;cursor:pointer;
+  transition:background .2s;
+}
+.hdr-brand:hover{background:rgba(0,229,255,.04);}
+.brand-hex{
+  width:32px;height:32px;flex-shrink:0;
+  position:relative;
+  display:flex;align-items:center;justify-content:center;
+}
+.brand-hex svg{width:100%;height:100%;}
+.pulse-ring{
+  position:absolute;inset:-4px;
+  border:1px solid var(--c-cyan);
+  border-radius:50%;opacity:.4;
+  animation:pulseRing 2.4s ease-in-out infinite;
+}
+@keyframes pulseRing{0%,100%{transform:scale(1);opacity:.4}50%{transform:scale(1.3);opacity:0}}
+.brand-text{display:flex;flex-direction:column;margin-left:10px;overflow:hidden;white-space:nowrap;}
+.brand-name{
+  font-family:var(--font-display);
+  font-size:14px;font-weight:800;letter-spacing:5px;
+  color:var(--c-cyan);
+  text-shadow:var(--glow-cyan);
+  line-height:1;
+}
+.brand-sub{font-family:var(--font-mono);font-size:8px;letter-spacing:3px;color:rgba(0,229,255,.35);margin-top:2px;}
+.hdr-center{flex:1;display:flex;align-items:center;gap:20px;}
+.hdr-node-id{
+  font-family:var(--font-mono);font-size:11px;letter-spacing:3px;
+  color:rgba(0,229,255,.45);
+  padding:4px 10px;border:1px solid var(--border-dim);border-radius:3px;
+}
+.hdr-live{
+  display:flex;align-items:center;gap:7px;
+  font-family:var(--font-mono);font-size:11px;letter-spacing:3px;
+  color:var(--c-green);text-shadow:var(--glow-green);
+}
+.live-dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--c-green);box-shadow:var(--glow-green);
+  animation:liveBlink 1.2s ease-in-out infinite;
+}
+@keyframes liveBlink{0%,100%{opacity:1}50%{opacity:.15}}
+.hdr-divider{width:1px;height:22px;background:var(--border-dim);}
+.hdr-right{display:flex;align-items:center;gap:18px;margin-left:auto;}
+.hdr-clock{font-family:var(--font-mono);font-size:13px;letter-spacing:2px;color:rgba(200,232,248,.35);}
+.hdr-clock em{color:var(--c-cyan);font-style:normal;}
+.api-badge{
+  font-family:var(--font-mono);font-size:10px;letter-spacing:2px;
+  padding:4px 10px;border-radius:3px;border:1px solid;
+  transition:all .35s;
+}
+.api-badge.online {color:var(--c-green); border-color:var(--c-green); background:rgba(0,255,163,.06); box-shadow:0 0 14px rgba(0,255,163,.15);}
+.api-badge.offline{color:var(--c-red);   border-color:var(--c-red);   background:rgba(255,23,68,.06);}
+.api-badge.pending{color:var(--c-amber); border-color:var(--c-amber); background:rgba(255,174,0,.06);}
+.hdr-menu-btn{
+  width:36px;height:36px;border-radius:6px;
+  border:1px solid var(--border-dim);background:rgba(0,229,255,.04);
+  color:var(--c-cyan);font-size:18px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:all .2s;flex-shrink:0;
+}
+.hdr-menu-btn:hover{background:rgba(0,229,255,.12);border-color:var(--border-mid);box-shadow:var(--glow-cyan);}
+
+/* ── SIDEBAR ── */
+#nav{
+  grid-row:2;
+  border-right:1px solid var(--border-dim);
+  background:rgba(3,7,15,.97);
+  backdrop-filter:blur(30px);
+  display:flex;flex-direction:column;
+  overflow:hidden;position:relative;z-index:40;
+}
+.nav-sec{padding:10px 0;}
+.nav-sec+.nav-sec{border-top:1px solid var(--border-dim);}
+.nav-sec-lbl{
+  font-family:var(--font-mono);font-size:8px;letter-spacing:4px;
+  color:rgba(0,229,255,.22);padding:6px 14px 2px;
+  white-space:nowrap;overflow:hidden;
+}
+.nav-item{
+  display:flex;align-items:center;gap:12px;
+  padding:9px 0 9px 16px;cursor:pointer;
+  position:relative;white-space:nowrap;overflow:hidden;
+  border-left:2px solid transparent;transition:.2s;
+}
+.nav-item::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,rgba(0,229,255,.07),transparent);
+  opacity:0;transition:.2s;
+}
+.nav-item:hover::before,.nav-item.active::before{opacity:1;}
+.nav-item.active{border-left-color:var(--c-cyan);}
+.nav-icon{
+  width:34px;height:34px;flex-shrink:0;border-radius:8px;
+  border:1px solid var(--border-dim);font-size:16px;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(0,229,255,.03);transition:.25s;
+}
+.nav-item.active .nav-icon,.nav-item:hover .nav-icon{
+  border-color:var(--c-cyan);background:rgba(0,229,255,.12);box-shadow:var(--glow-cyan);
+}
+.nav-lbl{
+  font-family:var(--font-ui);font-size:14px;font-weight:600;letter-spacing:2px;
+  color:rgba(200,232,248,.55);transition:.2s;
+}
+.nav-item.active .nav-lbl,.nav-item:hover .nav-lbl{color:var(--c-cyan);}
+.nav-badge{
+  margin-left:auto;margin-right:10px;
+  font-family:var(--font-mono);font-size:9px;padding:2px 6px;border-radius:3px;
+  background:rgba(0,229,255,.12);color:var(--c-cyan);letter-spacing:1px;
+}
+.nav-spacer{flex:1;}
+.nav-footer{padding:12px 14px;border-top:1px solid var(--border-dim);}
+.nav-ver{font-family:var(--font-mono);font-size:9px;letter-spacing:2px;color:rgba(0,229,255,.18);white-space:nowrap;}
+
+/* ── MAIN ── */
+#main{
+  grid-row:2;
+  overflow-y:auto;overflow-x:hidden;
+  padding:18px;
+  display:flex;flex-direction:column;gap:16px;
+  scrollbar-width:thin;scrollbar-color:rgba(0,229,255,.18) transparent;
+}
+#main::-webkit-scrollbar{width:3px;}
+#main::-webkit-scrollbar-thumb{background:rgba(0,229,255,.18);border-radius:2px;}
+
+/* ── SECTION HEADING ── */
+.s-head{display:flex;align-items:center;gap:10px;margin-bottom:2px;}
+.s-head-line{height:1px;flex:1;background:linear-gradient(90deg,var(--border-mid),transparent);}
+.s-head-txt{
+  font-family:var(--font-display);font-size:9px;letter-spacing:6px;
+  color:rgba(0,229,255,.4);white-space:nowrap;
+}
+.s-head-dot{
+  width:5px;height:5px;border-radius:50%;
+  background:var(--c-cyan);box-shadow:var(--glow-cyan);
+  animation:liveBlink 2s ease-in-out infinite;
+}
+
+/* ── CARD ── */
+.card{
+  background:var(--c-panel);
+  border:1px solid var(--border-dim);
+  border-radius:14px;
+  backdrop-filter:blur(24px);
+  position:relative;overflow:hidden;
+  transition:border-color .3s,box-shadow .3s,transform .25s;
+  animation:cardIn .55s var(--ease-expo) both;
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.card:hover{
+  border-color:rgba(0,229,255,.32);
+  box-shadow:0 0 0 1px rgba(0,229,255,.07),0 8px 40px rgba(0,0,0,.55),0 0 60px rgba(0,229,255,.05);
+  transform:translateY(-1px);
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(0,229,255,.45),rgba(160,32,255,.25),transparent);
+  pointer-events:none;
+}
+.card::after{
+  content:'';position:absolute;top:-1px;right:-1px;
+  width:26px;height:26px;
+  border-top:2px solid rgba(0,229,255,.45);
+  border-right:2px solid rgba(0,229,255,.45);
+  border-radius:0 14px 0 0;pointer-events:none;
+}
+.card-ig{
+  position:absolute;inset:0;border-radius:inherit;
+  background:var(--c-glass);pointer-events:none;
+}
+.card-hd{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:15px 17px 0;
+}
+.card-ttl{
+  font-family:var(--font-display);font-size:9px;font-weight:600;
+  letter-spacing:4px;color:rgba(0,229,255,.5);
+  display:flex;align-items:center;gap:7px;
+}
+.card-ttl-dot{width:5px;height:5px;border-radius:50%;animation:liveBlink 1.8s ease-in-out infinite;}
+.card-bd{padding:12px 17px 17px;}
+
+/* ── STAT STRIP ── */
+.stat-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;}
+
+/* ── CIRCULAR GAUGE ── */
+.gc .card-bd{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 14px 16px;}
+.cg-wrap{position:relative;width:148px;height:148px;flex-shrink:0;}
+.cg-svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible;}
+.cg-track{fill:none;}
+.cg-fill{fill:none;stroke-linecap:round;transition:stroke-dashoffset 1.1s var(--ease-expo);}
+.cg-halo{
+  position:absolute;inset:-8px;border-radius:50%;
+  opacity:.15;filter:blur(18px);transition:opacity .4s;
+}
+.gc:hover .cg-halo{opacity:.3;}
+.cg-center{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.cg-val{
+  font-family:var(--font-display);font-size:27px;font-weight:800;
+  line-height:1;letter-spacing:1px;
+}
+.cg-unit{font-family:var(--font-mono);font-size:10px;letter-spacing:3px;opacity:.5;}
+.cg-bars{width:100%;display:flex;flex-direction:column;gap:5px;}
+.cg-br{display:flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:9px;letter-spacing:1px;}
+.cg-bl{min-width:24px;opacity:.35;}
+.cg-bt{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden;}
+.cg-bf{height:100%;border-radius:2px;transition:width 1s var(--ease-expo);}
+.cg-bv{min-width:30px;text-align:right;}
+.cg-stat-row{display:flex;justify-content:space-between;width:100%;padding-top:7px;border-top:1px solid var(--border-dim);}
+.cg-st{text-align:center;}
+.cg-st-l{font-family:var(--font-mono);font-size:8px;letter-spacing:2px;opacity:.3;display:block;margin-bottom:1px;}
+.cg-st-v{font-family:var(--font-ui);font-size:13px;font-weight:600;}
+
+/* ── AQI ── */
+.aqi-ring-wrap{position:relative;width:156px;height:156px;margin:0 auto;}
+.aqi-ring-wrap svg{width:100%;height:100%;}
+.aqi-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.aqi-num{font-family:var(--font-display);font-size:40px;font-weight:900;line-height:1;letter-spacing:2px;}
+.aqi-sub{font-family:var(--font-mono);font-size:9px;letter-spacing:4px;opacity:.35;margin-top:2px;}
+.aqi-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  font-family:var(--font-display);font-size:9px;letter-spacing:4px;
+  padding:5px 13px;border-radius:4px;border:1px solid;
+  margin:8px auto 0;transition:all .4s;
+}
+.aqi-bands{display:flex;gap:4px;width:100%;margin-top:10px;}
+.aqi-band{flex:1;height:5px;border-radius:3px;opacity:.18;transition:.35s;}
+.aqi-band.active{opacity:1;box-shadow:0 0 8px currentColor;}
+
+/* ── LIGHT ── */
+.light-orb-wrap{display:flex;align-items:center;justify-content:center;padding:6px 0 2px;position:relative;}
+.l-orb{
+  width:86px;height:86px;border-radius:50%;border:2px solid;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;transition:all .6s;
+}
+.l-orb-ico{font-size:34px;filter:drop-shadow(0 0 10px currentColor);}
+.l-halo{position:absolute;inset:-14px;border-radius:50%;border:1px dashed;opacity:.28;animation:rotSlow 10s linear infinite;}
+.l-halo2{position:absolute;inset:-26px;border-radius:50%;border:1px dashed;opacity:.13;animation:rotSlow 18s linear infinite reverse;}
+@keyframes rotSlow{to{transform:rotate(360deg)}}
+.l-val{font-family:var(--font-display);font-size:29px;font-weight:800;letter-spacing:2px;text-align:center;}
+.l-sub{font-family:var(--font-mono);font-size:9px;letter-spacing:3px;opacity:.35;text-align:center;}
+
+/* ── MID GRID ── */
+.mid-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:13px;}
+
+/* ── POLLUTANTS ── */
+.p-list{display:flex;flex-direction:column;gap:9px;}
+.p-row{display:flex;flex-direction:column;gap:4px;}
+.p-hd{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;letter-spacing:1px;}
+.p-track{height:6px;border-radius:3px;background:rgba(255,255,255,.06);overflow:hidden;position:relative;}
+.p-fill{
+  height:100%;border-radius:3px;
+  transition:width .9s var(--ease-expo);
+  position:relative;
+}
+.p-fill::after{
+  content:'';position:absolute;right:0;top:0;bottom:0;
+  width:5px;border-radius:3px;background:rgba(255,255,255,.5);filter:blur(2px);
+}
+
+/* ── NODE TILES ── */
+.node-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.nt{
+  border:1px solid var(--border-dim);border-radius:10px;
+  padding:11px 13px;background:rgba(0,229,255,.02);transition:.25s;
+}
+.nt:hover{border-color:var(--border-mid);background:rgba(0,229,255,.05);}
+.nt-lbl{font-family:var(--font-mono);font-size:8px;letter-spacing:3px;opacity:.3;display:block;margin-bottom:4px;}
+.nt-val{font-family:var(--font-display);font-size:18px;font-weight:700;letter-spacing:1px;line-height:1;}
+.nt-sub{font-family:var(--font-mono);font-size:8px;letter-spacing:2px;opacity:.28;display:block;margin-top:2px;}
+.sig-bars{display:flex;align-items:flex-end;gap:3px;margin-top:6px;}
+.sig-bar{width:5px;border-radius:2px;transition:.3s;}
+.bat-outer{height:5px;border-radius:3px;background:rgba(255,255,255,.07);margin-top:7px;overflow:hidden;}
+.bat-inner{height:100%;border-radius:3px;transition:width .8s var(--ease-expo);}
+
+/* ── MAP ── */
+.map-area{
+  border-radius:8px;border:1px solid var(--border-dim);
+  background:#020910;overflow:hidden;
+  position:relative;height:158px;
+}
+.map-area svg{position:absolute;inset:0;width:100%;height:100%;}
+.map-pin{
+  position:absolute;left:calc(49% - 6px);top:calc(48% - 6px);
+  width:12px;height:12px;border-radius:50%;
+  background:var(--c-green);
+  box-shadow:0 0 20px var(--c-green),0 0 50px rgba(0,255,163,.25);
+  animation:pinPulse 2s ease-in-out infinite;z-index:2;
+}
+.map-pin::before,.map-pin::after{content:'';position:absolute;border-radius:50%;border:1.5px solid var(--c-green);animation:ripple 2s ease-out infinite;}
+.map-pin::before{inset:-8px;animation-delay:0s;}
+.map-pin::after{inset:-16px;animation-delay:.5s;}
+@keyframes pinPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+@keyframes ripple{0%{transform:scale(1);opacity:.6}100%{transform:scale(2);opacity:0}}
+.map-coords{font-family:var(--font-mono);font-size:9px;letter-spacing:2px;opacity:.4;text-align:center;margin-top:7px;}
+.map-coords em{color:var(--c-green);font-style:normal;opacity:1;}
+
+/* ── CHART ── */
+.chart-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;}
+.chart-legend{display:flex;gap:12px;}
+.leg-item{
+  display:flex;align-items:center;gap:5px;
+  font-family:var(--font-mono);font-size:9px;letter-spacing:2px;opacity:.55;
+  cursor:pointer;transition:.2s;
+}
+.leg-item:hover{opacity:1;}
+.leg-dot{width:8px;height:8px;border-radius:50%;}
+.chart-wrap{position:relative;height:175px;}
+
+/* ── STATUS ROW ── */
+.status-row{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;}
+.s-chip{
+  border:1px solid var(--border-dim);border-radius:10px;
+  padding:11px 13px;
+  display:flex;align-items:center;gap:10px;
+  background:rgba(0,229,255,.02);
+  transition:.25s;animation:cardIn .55s var(--ease-expo) both;
+}
+.s-chip:hover{border-color:var(--border-mid);background:rgba(0,229,255,.05);}
+.chip-icon{
+  width:37px;height:37px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:17px;flex-shrink:0;border:1px solid var(--border-dim);
+}
+.chip-lbl{font-family:var(--font-ui);font-size:13px;font-weight:600;letter-spacing:1px;display:block;}
+.chip-det{font-family:var(--font-mono);font-size:9px;letter-spacing:1px;opacity:.35;display:block;margin-top:1px;}
+
+/* ── TICKER ── */
+.ticker-bar{
+  border:1px solid var(--border-dim);border-radius:7px;
+  padding:7px 14px;background:rgba(0,229,255,.015);
+  overflow:hidden;position:relative;
+}
+.ticker-bar::before,.ticker-bar::after{
+  content:'';position:absolute;top:0;bottom:0;width:50px;z-index:2;pointer-events:none;
+}
+.ticker-bar::before{left:0;background:linear-gradient(90deg,var(--c-bg1),transparent);}
+.ticker-bar::after{right:0;background:linear-gradient(-90deg,var(--c-bg1),transparent);}
+.ticker-inner{
+  display:flex;gap:36px;white-space:nowrap;
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:2px;color:rgba(0,229,255,.35);
+  animation:ticker 35s linear infinite;
+}
+.ticker-inner span{color:var(--c-cyan);margin-left:5px;}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* anim delays */
+.stat-strip .card:nth-child(1){animation-delay:.05s;}
+.stat-strip .card:nth-child(2){animation-delay:.10s;}
+.stat-strip .card:nth-child(3){animation-delay:.15s;}
+.stat-strip .card:nth-child(4){animation-delay:.20s;}
+.mid-grid   .card:nth-child(1){animation-delay:.24s;}
+.mid-grid   .card:nth-child(2){animation-delay:.28s;}
+.mid-grid   .card:nth-child(3){animation-delay:.32s;}
+.chart-row  .card{animation-delay:.36s;}
+.status-row .s-chip:nth-child(1){animation-delay:.40s;}
+.status-row .s-chip:nth-child(2){animation-delay:.44s;}
+.status-row .s-chip:nth-child(3){animation-delay:.48s;}
+.status-row .s-chip:nth-child(4){animation-delay:.52s;}
+
+@keyframes flicker{0%{opacity:0}5%{opacity:.9}10%{opacity:.3}18%{opacity:1}100%{opacity:1}}
+#main{animation:flicker .7s ease both;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1100px){
+  .stat-strip{grid-template-columns:repeat(2,1fr);}
+  .mid-grid{grid-template-columns:1fr 1fr;}
+  .mid-grid .card:last-child{grid-column:1/-1;}
+  .status-row{grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:680px){
+  :root{--nav-w:0px;}
+  #nav{display:none;}
+  #app{grid-template-columns:1fr;}
+  #header{grid-column:1;padding:0 12px;}
+  .stat-strip{grid-template-columns:1fr;}
+  .mid-grid{grid-template-columns:1fr;}
+  .mid-grid .card:last-child{grid-column:auto;}
+  .status-row{grid-template-columns:1fr 1fr;}
+  #main{padding:10px;}
+  .hdr-node-id,.hdr-divider{display:none;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- HEADER -->
+<header id="header">
+  <div class="hdr-brand" onclick="toggleNav()">
+    <div class="brand-hex">
+      <div class="pulse-ring"></div>
+      <svg viewBox="0 0 32 32" fill="none">
+        <polygon points="16,2 30,9 30,23 16,30 2,23 2,9" stroke="#00e5ff" stroke-width="1.5" fill="rgba(0,229,255,.07)"/>
+        <polygon points="16,8 24,12 24,20 16,24 8,20 8,12" stroke="#00e5ff" stroke-width=".7" fill="rgba(0,229,255,.05)" opacity=".6"/>
+        <circle cx="16" cy="16" r="3" fill="#00e5ff"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <div class="brand-name">NEXUS</div>
+      <div class="brand-sub">IOT ARRAY v2.4</div>
+    </div>
+  </div>
+
+  <div class="hdr-center">
+    <div class="hdr-node-id">NODE · A7-04</div>
+    <div class="hdr-live"><div class="live-dot"></div>LIVE</div>
+    <div class="hdr-divider"></div>
+    <div class="api-badge pending" id="apiBadge">◌ CONNECTING</div>
+  </div>
+
+  <div class="hdr-right">
+    <div style="font-family:var(--font-mono);font-size:10px;letter-spacing:2px;color:rgba(0,229,255,.25)" id="lastUpdated"></div>
+    <div class="hdr-clock">UTC <em id="clock">--:--:--</em></div>
+    <div class="hdr-menu-btn" onclick="toggleNav()">☰</div>
+  </div>
+</header>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="nav-sec">
+    <div class="nav-sec-lbl">OVERVIEW</div>
+    <div class="nav-item active">
+      <div class="nav-icon">⬡</div><div class="nav-lbl">DASHBOARD</div><div class="nav-badge">LIVE</div>
+    </div>
+    <div class="nav-item">
+      <div class="nav-icon">📡</div><div class="nav-lbl">SENSORS</div>
+    </div>
+    <div class="nav-item">
+      <div class="nav-icon">📈</div><div class="nav-lbl">ANALYTICS</div>
+    </div>
+  </div>
+  <div class="nav-sec">
+    <div class="nav-sec-lbl">CONTROL</div>
+    <div class="nav-item">
+      <div class="nav-icon">🗺</div><div class="nav-lbl">MAP VIEW</div>
+    </div>
+    <div class="nav-item">
+      <div class="nav-icon">🔔</div><div class="nav-lbl">ALERTS</div><div class="nav-badge">3</div>
+    </div>
+    <div class="nav-item">
+      <div class="nav-icon">⚙</div><div class="nav-lbl">SETTINGS</div>
+    </div>
+  </div>
+  <div class="nav-spacer"></div>
+  <div class="nav-footer"><div class="nav-ver">v2.4.1 · 2026</div></div>
+</nav>
+
+<!-- MAIN -->
+<main id="main">
+
+  <!-- ENV SENSORS -->
+  <div class="s-head">
+    <div class="s-head-dot"></div>
+    <div class="s-head-txt">ENVIRONMENTAL SENSORS</div>
+    <div class="s-head-line"></div>
+  </div>
+
+  <div class="stat-strip">
+
+    <!-- TEMPERATURE -->
+    <div class="card gc">
+      <div class="card-ig"></div>
+      <div class="card-hd">
+        <div class="card-ttl">
+          <div class="card-ttl-dot" style="background:var(--c-cyan);box-shadow:var(--glow-cyan)"></div>
+          TEMPERATURE
+        </div>
+        <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:2px;color:rgba(0,229,255,.3)">DHT11</div>
+      </div>
+      <div class="card-bd">
+        <div class="cg-wrap">
+          <div class="cg-halo" style="background:var(--c-cyan)"></div>
+          <svg class="cg-svg" viewBox="0 0 120 120">
+            <defs>
+              <linearGradient id="gT" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#00e5ff"/><stop offset="100%" stop-color="#1a6fff"/>
+              </linearGradient>
+              <filter id="gf"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <circle class="cg-track" cx="60" cy="60" r="48" stroke="rgba(0,229,255,.07)" stroke-width="8" stroke-dasharray="251" stroke-dashoffset="63"/>
+            <circle class="cg-fill" id="tArc" cx="60" cy="60" r="48" stroke="url(#gT)" stroke-width="8" filter="url(#gf)" stroke-dasharray="251" stroke-dashoffset="200"/>
+            <g stroke="rgba(0,229,255,.18)" stroke-width="1">
+              <line x1="60" y1="14" x2="60" y2="20"/>
+              <line x1="60" y1="14" x2="60" y2="18" transform="rotate(36,60,60)"/>
+              <line x1="60" y1="14" x2="60" y2="20" transform="rotate(72,60,60)"/>
+              <line x1="60" y1="14" x2="60" y2="18" transform="rotate(108,60,60)"/>
+              <line x1="60" y1="14" x2="60" y2="20" transform="rotate(144,60,60)"/>
+              <line x1="60" y1="14" x2="60" y2="18" transform="rotate(180,60,60)"/>
+              <line x1="60" y1="14" x2="60" y2="20" transform="rotate(216,60,60)"/>
+            </g>
+          </svg>
+          <div class="cg-center">
+            <div class="cg-val" id="tVal" style="color:var(--c-cyan);text-shadow:var(--glow-cyan)">--</div>
+            <div class="cg-unit" style="color:var(--c-cyan)">°C</div>
+          </div>
+        </div>
+        <div class="cg-bars">
+          <div class="cg-br">
+            <span class="cg-bl">MIN</span>
+            <div class="cg-bt"><div class="cg-bf" style="width:30%;background:rgba(0,229,255,.3)"></div></div>
+            <span class="cg-bv" style="font-family:var(--font-mono);font-size:9px;color:rgba(0,229,255,.4)">18°C</span>
+          </div>
+          <div class="cg-br">
+            <span class="cg-bl">NOW</span>
+            <div class="cg-bt"><div class="cg-bf" id="tBar" style="background:linear-gradient(90deg,var(--c-cyan),var(--c-blue))"></div></div>
+            <span class="cg-bv" id="tBarTxt" style="font-family:var(--font-mono);font-size:9px;color:var(--c-cyan)">--%</span>
+          </div>
+          <div class="cg-br">
+            <span class="cg-bl">MAX</span>
+            <div class="cg-bt"><div class="cg-bf" style="width:100%;background:rgba(255,45,120,.35)"></div></div>
+            <span class="cg-bv" style="font-family:var(--font-mono);font-size:9px;color:rgba(255,45,120,.45)">42°C</span>
+          </div>
+        </div>
+        <div class="cg-stat-row">
+          <div class="cg-st"><span class="cg-st-l">MIN</span><span class="cg-st-v" style="color:rgba(0,229,255,.55)">18°</span></div>
+          <div class="cg-st"><span class="cg-st-l">AVG</span><span class="cg-st-v">26°</span></div>
+          <div class="cg-st"><span class="cg-st-l">MAX</span><span class="cg-st-v" style="color:rgba(255,45,120,.55)">42°</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HUMIDITY -->
+    <div class="card gc">
+      <div class="card-ig"></div>
+      <div class="card-hd">
+        <div class="card-ttl">
+          <div class="card-ttl-dot" style="background:var(--c-purple);box-shadow:var(--glow-purple)"></div>
+          HUMIDITY
+        </div>
+        <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:2px;color:rgba(160,32,255,.3)">DHT11</div>
+      </div>
+      <div class="card-bd">
+        <div class="cg-wrap">
+          <div class="cg-halo" style="background:var(--c-purple)"></div>
+          <svg class="cg-svg" viewBox="0 0 120 120">
+            <defs>
+              <linearGradient id="gH" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#a020ff"/><stop offset="100%" stop-color="#00e5ff"/>
+              </linearGradient>
+            </defs>
+            <circle class="cg-track" cx="60" cy="60" r="48" stroke="rgba(160,32,255,.07)" stroke-width="8" stroke-dasharray="251" stroke-dashoffset="63"/>
+            <circle class="cg-fill" id="hArc" cx="60" cy="60" r="48" stroke="url(#gH)" stroke-width="8" filter="url(#gf)" stroke-dasharray="251" stroke-dashoffset="165"/>
+            <g stroke="rgba(160,32,255,.18)" stroke-width="1">
+              <line x1="60" y1="14" x2="60" y2="20"/>
+              <line x1="60" y1="14" x2="60" y2="18" transform="rotate(36,60,60)"/>
+              <line x1="60" y1="14" x2="60" y2="20" transform="rotate(72,60,60)"/>
+              <line x1="60" y1="14" x2="60" y2="18" transform="rotate(108,60,60)"/>
+              <line x1="60" y1="14" x2="60" y2="20" transform="rotate(144,60,60)"/>
+              <line x1="60" y1="14" x2="60" y2="18" transform="rotate(180,60,60)"/>
+              <line x1="60" y1="14" x2="60" y2="20" transform="rotate(216,60,60)"/>
+            </g>
+          </svg>
+          <div class="cg-center">
+            <div class="cg-val" id="hVal" style="color:var(--c-purple);text-shadow:var(--glow-purple)">--</div>
+            <div class="cg-unit" style="color:var(--c-purple)">%RH</div>
+          </div>
+        </div>
+        <div class="cg-bars">
+          <div class="cg-br"><span class="cg-bl">MIN</span><div class="cg-bt"><div class="cg-bf" style="width:30%;background:rgba(160,32,255,.3)"></div></div><span class="cg-bv" style="font-family:var(--font-mono);font-size:9px;color:rgba(160,32,255,.4)">30%</span></div>
+          <div class="cg-br"><span class="cg-bl">NOW</span><div class="cg-bt"><div class="cg-bf" id="hBar" style="background:linear-gradient(90deg,var(--c-purple),var(--c-cyan))"></div></div><span class="cg-bv" id="hBarTxt" style="font-family:var(--font-mono);font-size:9px;color:var(--c-purple)">--%</span></div>
+          <div class="cg-br"><span class="cg-bl">MAX</span><div class="cg-bt"><div class="cg-bf" style="width:100%;background:rgba(0,229,255,.3)"></div></div><span class="cg-bv" style="font-family:var(--font-mono);font-size:9px;color:rgba(0,229,255,.4)">95%</span></div>
+        </div>
+        <div class="cg-stat-row">
+          <div class="cg-st"><span class="cg-st-l">MIN</span><span class="cg-st-v" style="color:rgba(160,32,255,.55)">30%</span></div>
+          <div class="cg-st"><span class="cg-st-l">AVG</span><span class="cg-st-v">60%</span></div>
+          <div class="cg-st"><span class="cg-st-l">MAX</span><span class="cg-st-v" style="color:rgba(0,229,255,.55)">95%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AQI -->
+    <div class="card gc">
+      <div class="card-ig"></div>
+      <div class="card-hd">
+        <div class="card-ttl">
+          <div class="card-ttl-dot" style="background:var(--c-green);box-shadow:var(--glow-green)"></div>
+          AIR QUALITY
+        </div>
+        <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:2px;color:rgba(0,255,163,.3)">MQ135</div>
+      </div>
+      <div class="card-bd">
+        <div class="aqi-ring-wrap">
+          <svg viewBox="0 0 156 156">
+            <defs>
+              <linearGradient id="gA" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#00ffa3"/><stop offset="100%" stop-color="#00e5ff"/>
+              </linearGradient>
+            </defs>
+            <circle cx="78" cy="78" r="64" fill="none" stroke="rgba(0,255,163,.07)" stroke-width="9"/>
+            <circle cx="78" cy="78" r="52" fill="none" stroke="rgba(0,255,163,.04)" stroke-width="1" stroke-dasharray="4 7"/>
+            <circle id="aArc" cx="78" cy="78" r="64" fill="none" stroke="url(#gA)"
+              stroke-width="9" stroke-linecap="round"
+              stroke-dasharray="402" stroke-dashoffset="280"
+              transform="rotate(-90,78,78)" filter="url(#gf)"/>
+          </svg>
+          <div class="aqi-center">
+            <div class="aqi-num" id="aVal" style="color:var(--c-green);text-shadow:var(--glow-green)">--</div>
+            <div class="aqi-sub">AQI</div>
+          </div>
+        </div>
+        <div class="aqi-badge" id="aqiStatus" style="color:var(--c-green);border-color:var(--c-green);background:rgba(0,255,163,.06)">● GOOD</div>
+        <div class="aqi-bands" id="aqiBands">
+          <div class="aqi-band active" style="background:#00ffa3;color:#00ffa3"></div>
+          <div class="aqi-band" style="background:#aaff00;color:#aaff00"></div>
+          <div class="aqi-band" style="background:#ffcc00;color:#ffcc00"></div>
+          <div class="aqi-band" style="background:#ff8800;color:#ff8800"></div>
+          <div class="aqi-band" style="background:#ff1744;color:#ff1744"></div>
+          <div class="aqi-band" style="background:#9c00e0;color:#9c00e0"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIGHT -->
+    <div class="card gc">
+      <div class="card-ig"></div>
+      <div class="card-hd">
+        <div class="card-ttl">
+          <div class="card-ttl-dot" style="background:var(--c-amber);box-shadow:var(--glow-amber)"></div>
+          LIGHT INTENSITY
+        </div>
+        <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:2px;color:rgba(255,174,0,.3)">LDR</div>
+      </div>
+      <div class="card-bd">
+        <div class="light-orb-wrap">
+          <div class="l-orb" id="lOrb" style="border-color:var(--c-amber);box-shadow:0 0 28px rgba(255,174,0,.35),inset 0 0 18px rgba(255,174,0,.07)">
+            <div class="l-halo" style="border-color:var(--c-amber)"></div>
+            <div class="l-halo2" style="border-color:var(--c-amber)"></div>
+            <div class="l-orb-ico">💡</div>
+          </div>
+        </div>
+        <div class="l-val" id="lVal" style="color:var(--c-amber);text-shadow:var(--glow-amber)">--</div>
+        <div class="l-sub">%  INTENSITY</div>
+        <div class="cg-bars" style="margin-top:10px">
+          <div class="cg-br">
+            <span class="cg-bl" style="min-width:50px;font-size:9px">AMBIENT</span>
+            <div class="cg-bt"><div class="cg-bf" id="ambBar" style="background:linear-gradient(90deg,var(--c-amber),#ffdd00)"></div></div>
+            <span class="cg-bv" id="ambPct" style="font-family:var(--font-mono);font-size:9px;color:var(--c-amber)">--%</span>
+          </div>
+          <div class="cg-br">
+            <span class="cg-bl" style="min-width:50px;font-size:9px">IR</span>
+            <div class="cg-bt"><div class="cg-bf" id="irBar" style="background:linear-gradient(90deg,#ff4444,var(--c-amber))"></div></div>
+            <span class="cg-bv" style="font-family:var(--font-mono);font-size:9px;color:#ff4444">--</span>
+          </div>
+          <div class="cg-br">
+            <span class="cg-bl" style="min-width:50px;font-size:9px">UV IDX</span>
+            <div class="cg-bt"><div class="cg-bf" style="width:12%;background:linear-gradient(90deg,var(--c-purple),var(--c-blue))"></div></div>
+            <span class="cg-bv" style="font-family:var(--font-mono);font-size:9px;color:var(--c-purple)">3</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /stat-strip -->
+
+  <!-- ANALYTICS -->
+  <div class="s-head">
+    <div class="s-head-dot" style="background:var(--c-purple);box-shadow:var(--glow-purple)"></div>
+    <div class="s-head-txt">ANALYTICS & NODE STATUS</div>
+    <div class="s-head-line"></div>
+  </div>
+
+  <div class="mid-grid">
+
+    <!-- POLLUTANTS -->
+    <div class="card">
+      <div class="card-ig"></div>
+      <div class="card-hd">
+        <div class="card-ttl"><div class="card-ttl-dot" style="background:var(--c-green)"></div>POLLUTANT BREAKDOWN</div>
+      </div>
+      <div class="card-bd">
+        <div class="p-list" id="pollutants"></div>
+        <div style="height:1px;background:var(--border-dim);margin:12px 0"></div>
+        <div class="ticker-bar"><div class="ticker-inner" id="ticker"></div></div>
+      </div>
+    </div>
+
+    <!-- NODE STATUS -->
+    <div class="card">
+      <div class="card-ig"></div>
+      <div class="card-hd">
+        <div class="card-ttl"><div class="card-ttl-dot"></div>NODE STATUS</div>
+      </div>
+      <div class="card-bd">
+        <div class="node-grid">
+          <div class="nt">
+            <span class="nt-lbl">BATTERY</span>
+            <span class="nt-val" style="color:var(--c-green);text-shadow:var(--glow-green)">87%</span>
+            <div class="bat-outer"><div class="bat-inner" style="width:87%;background:linear-gradient(90deg,var(--c-green),#aaff00);box-shadow:0 0 7px var(--c-green)"></div></div>
+          </div>
+          <div class="nt">
+            <span class="nt-lbl">SIGNAL</span>
+            <span class="nt-val" style="color:var(--c-cyan);text-shadow:var(--glow-cyan)">-62dBm</span>
+            <div class="sig-bars">
+              <div class="sig-bar" style="height:6px;background:var(--c-cyan);box-shadow:0 0 5px var(--c-cyan)"></div>
+              <div class="sig-bar" style="height:10px;background:var(--c-cyan);box-shadow:0 0 5px var(--c-cyan)"></div>
+              <div class="sig-bar" style="height:15px;background:var(--c-cyan);box-shadow:0 0 5px var(--c-cyan)"></div>
+              <div class="sig-bar" style="height:20px;background:rgba(0,229,255,.2)"></div>
+            </div>
+          </div>
+          <div class="nt">
+            <span class="nt-lbl">UPTIME</span>
+            <span class="nt-val" style="color:var(--c-purple);text-shadow:var(--glow-purple)">14D 6H</span>
+            <span class="nt-sub">NO RESTART</span>
+          </div>
+          <div class="nt">
+            <span class="nt-lbl">PACKETS</span>
+            <span class="nt-val" id="pkts" style="color:var(--c-amber);text-shadow:var(--glow-amber)">48,201</span>
+            <span class="nt-sub">TOTAL SENT</span>
+          </div>
+        </div>
+        <div style="margin-top:9px;border:1px solid var(--border-dim);border-radius:9px;padding:9px 12px">
+          <div style="font-family:var(--font-mono);font-size:8px;letter-spacing:3px;opacity:.28;margin-bottom:4px">FIRMWARE</div>
+          <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px">
+            <span style="color:var(--c-green)">v3.7.2-stable</span>
+            <span style="color:rgba(0,255,163,.35)">UP TO DATE ✓</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAP -->
+    <div class="card">
+      <div class="card-ig"></div>
+      <div class="card-hd">
+        <div class="card-ttl"><div class="card-ttl-dot" style="background:var(--c-green)"></div>DEVICE LOCATION</div>
+      </div>
+      <div class="card-bd" style="padding-top:10px">
+        <div class="map-area">
+          <svg xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="dp" width="20" height="20" patternUnits="userSpaceOnUse">
+                <circle cx="10" cy="10" r=".75" fill="rgba(0,229,255,.18)"/>
+              </pattern>
+              <radialGradient id="mg" cx="49%" cy="48%" r="40%">
+                <stop offset="0%" stop-color="rgba(0,255,163,.09)"/>
+                <stop offset="100%" stop-color="transparent"/>
+              </radialGradient>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#dp)"/>
+            <rect width="100%" height="100%" fill="url(#mg)"/>
+            <line x1="0" y1="38%" x2="100%" y2="40%" stroke="rgba(0,229,255,.1)" stroke-width="2"/>
+            <line x1="0" y1="62%" x2="100%" y2="60%" stroke="rgba(0,229,255,.07)" stroke-width="1.5"/>
+            <line x1="28%" y1="0" x2="30%" y2="100%" stroke="rgba(0,229,255,.1)" stroke-width="2"/>
+            <line x1="62%" y1="0" x2="60%" y2="100%" stroke="rgba(0,229,255,.07)" stroke-width="1.5"/>
+          </svg>
+          <div class="map-pin"></div>
+        </div>
+        <div class="map-coords">
+          LAT <em>19.0760° N</em> &nbsp;·&nbsp; LON <em>72.8777° E</em><br>
+          <span style="opacity:.3">MUMBAI, MAHARASHTRA · IN</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /mid-grid -->
+
+  <!-- TELEMETRY -->
+  <div class="s-head">
+    <div class="s-head-dot" style="background:var(--c-blue);box-shadow:var(--glow-cyan)"></div>
+    <div class="s-head-txt">REAL-TIME TELEMETRY — LAST 60s</div>
+    <div class="s-head-line"></div>
+  </div>
+
+  <div class="chart-row">
+    <div class="card">
+      <div class="card-ig"></div>
+      <div class="card-hd">
+        <div class="card-ttl"><div class="card-ttl-dot"></div>LIVE SENSOR STREAM</div>
+        <div class="chart-legend">
+          <div class="leg-item"><div class="leg-dot" style="background:var(--c-cyan);box-shadow:var(--glow-cyan)"></div>TEMP</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--c-purple);box-shadow:var(--glow-purple)"></div>HUMIDITY</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--c-green);box-shadow:var(--glow-green)"></div>AQI</div>
+        </div>
+      </div>
+      <div class="card-bd">
+        <div class="chart-wrap"><canvas id="liveChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIAGNOSTICS -->
+  <div class="s-head">
+    <div class="s-head-dot" style="background:var(--c-pink);box-shadow:var(--glow-pink)"></div>
+    <div class="s-head-txt">SYSTEM DIAGNOSTICS</div>
+    <div class="s-head-line"></div>
+  </div>
+
+  <div class="status-row">
+    <div class="s-chip" style="animation-delay:.40s">
+      <div class="chip-icon" style="background:rgba(0,255,163,.07);border-color:rgba(0,255,163,.2);color:var(--c-green)">✓</div>
+      <div><span class="chip-lbl" style="color:var(--c-green)">Temp Sensor</span><span class="chip-det">Calibrated — OK</span></div>
+    </div>
+    <div class="s-chip" style="animation-delay:.45s">
+      <div class="chip-icon" style="background:rgba(0,229,255,.07);border-color:rgba(0,229,255,.2);color:var(--c-cyan)">〜</div>
+      <div><span class="chip-lbl" style="color:var(--c-cyan)">Humidity Node</span><span class="chip-det">Drift +0.3% — Normal</span></div>
+    </div>
+    <div class="s-chip" style="animation-delay:.50s;border-color:rgba(255,174,0,.2)">
+      <div class="chip-icon" style="background:rgba(255,174,0,.07);border-color:rgba(255,174,0,.22);color:var(--c-amber)">⚠</div>
+      <div><span class="chip-lbl" style="color:var(--c-amber)">PM2.5 Elevated</span><span class="chip-det" id="pm25chip">Awaiting data…</span></div>
+    </div>
+    <div class="s-chip" style="animation-delay:.55s">
+      <div class="chip-icon" style="background:rgba(0,255,163,.07);border-color:rgba(0,255,163,.2);font-size:16px">🛰</div>
+      <div><span class="chip-lbl" style="color:var(--c-green)">Gateway Sync</span><span class="chip-det" id="syncChip">Connecting…</span></div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   CONFIG
+═══════════════════════════════════════ */
+const API_URL  = 'http://localhost:3000/data';
+const POLL_MS  = 5000;
+const HIST_LEN = 60;
+
+/* ═══════════════════════════════════════
+   STATE
+═══════════════════════════════════════ */
+let lastData = null, fetchCount = 0, fails = 0, packets = 48201;
+const cLabels = Array.from({length:HIST_LEN},(_,i)=>`-${HIST_LEN-i}s`);
+const tHist   = Array(HIST_LEN).fill(null);
+const hHist   = Array(HIST_LEN).fill(null);
+const aHist   = Array(HIST_LEN).fill(null);
+
+/* ═══════════════════════════════════════
+   NAV
+═══════════════════════════════════════ */
+let navOpen = false;
+function toggleNav(){
+  navOpen = !navOpen;
+  document.getElementById('app').classList.toggle('nav-open', navOpen);
+}
+
+/* ═══════════════════════════════════════
+   CLOCK
+═══════════════════════════════════════ */
+(function tickClock(){
+  document.getElementById('clock').textContent = new Date().toUTCString().split(' ')[4];
+  setTimeout(tickClock, 1000);
+})();
+
+/* ═══════════════════════════════════════
+   CHART
+═══════════════════════════════════════ */
+const chart = new Chart(document.getElementById('liveChart').getContext('2d'), {
+  type:'line',
+  data:{
+    labels:cLabels,
+    datasets:[
+      {label:'Temp',    data:tHist, borderColor:'#00e5ff', backgroundColor:'rgba(0,229,255,.07)',  borderWidth:2, pointRadius:0, tension:.4, fill:true, spanGaps:true},
+      {label:'Humidity',data:hHist, borderColor:'#a020ff', backgroundColor:'rgba(160,32,255,.07)', borderWidth:2, pointRadius:0, tension:.4, fill:true, spanGaps:true},
+      {label:'AQI',     data:aHist, borderColor:'#00ffa3', backgroundColor:'rgba(0,255,163,.07)',  borderWidth:2, pointRadius:0, tension:.4, fill:true, spanGaps:true},
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    animation:{duration:400},
+    interaction:{mode:'index',intersect:false},
+    plugins:{
+      legend:{display:false},
+      tooltip:{
+        backgroundColor:'rgba(3,7,15,.97)',
+        borderColor:'rgba(0,229,255,.22)',borderWidth:1,
+        titleColor:'rgba(0,229,255,.45)',bodyColor:'#c8e8f8',
+        padding:10,
+        titleFont:{family:'Share Tech Mono',size:10},
+        bodyFont:{family:'Share Tech Mono',size:11},
+      }
+    },
+    scales:{
+      x:{grid:{color:'rgba(0,229,255,.04)'},ticks:{color:'rgba(0,229,255,.22)',font:{family:'Share Tech Mono',size:9},maxTicksLimit:8},border:{color:'rgba(0,229,255,.07)'}},
+      y:{grid:{color:'rgba(0,229,255,.04)'},ticks:{color:'rgba(0,229,255,.22)',font:{family:'Share Tech Mono',size:9}},border:{color:'rgba(0,229,255,.07)'}},
+    }
+  }
+});
+
+/* ═══════════════════════════════════════
+   GAUGE ARC HELPER
+   arc uses 200° of the 251-unit dasharray
+   Track: dashoffset=63 (251-188=63)
+   Fill:  dashoffset = 63 + 188*(1-pct)
+═══════════════════════════════════════ */
+function setArc(id, pct){
+  const p = Math.min(1, Math.max(0, pct));
+  document.getElementById(id).setAttribute('stroke-dashoffset', Math.round(63 + 188*(1-p)));
+}
+
+/* ═══════════════════════════════════════
+   AQI RING (402 total, 75% used ≈ 301)
+═══════════════════════════════════════ */
+function setAqiArc(pct){
+  const p = Math.min(1, Math.max(0, pct));
+  document.getElementById('aArc').setAttribute('stroke-dashoffset', Math.round(101 + 301*(1-p)));
+}
+
+/* ═══════════════════════════════════════
+   POLLUTANTS
+═══════════════════════════════════════ */
+function renderPollutants(aqi){
+  const pols = [
+    {n:'PM2.5',v:+(aqi*.76).toFixed(1),m:150,c:'#ff8800',u:'μg/m³'},
+    {n:'PM10', v:+(aqi*1.1).toFixed(1),m:250,c:'#00e5ff',u:'μg/m³'},
+    {n:'CO₂',  v:+(400+aqi*1.8).toFixed(0),m:2000,c:'#a020ff',u:'ppm'},
+    {n:'VOC',  v:+(aqi*.004).toFixed(3),m:2,c:'#00ffa3',u:'mg/m³'},
+  ];
+  document.getElementById('pollutants').innerHTML = pols.map(p=>{
+    const pct = Math.min(100,+(p.v/p.m*100).toFixed(1));
+    return `<div class="p-row">
+      <div class="p-hd">
+        <span style="color:${p.c}">${p.n}</span>
+        <span>${p.v} <span style="opacity:.35">${p.u}</span></span>
+      </div>
+      <div class="p-track">
+        <div class="p-fill" style="width:${pct}%;background:${p.c};box-shadow:0 0 8px ${p.c}55"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════
+   TICKER
+═══════════════════════════════════════ */
+function updateTicker(d){
+  const items=[
+    `TEMP<span>${d.temperature}°C</span>`,
+    `HUMIDITY<span>${d.humidity}%</span>`,
+    `AQI<span>${d.aqi}</span>`,
+    `LIGHT<span>${d.light}%</span>`,
+    `NODE<span>ONLINE</span>`,
+    `SYNCS<span>${fetchCount}</span>`,
+    `PKTS<span>${packets.toLocaleString()}</span>`,
+    `SERVER<span>:3000</span>`,
+    `POLL<span>${POLL_MS/1000}s</span>`,
+    `TIME<span>${new Date().toLocaleTimeString()}</span>`,
+  ];
+  const el = document.getElementById('ticker');
+  const db = [...items,...items];
+  el.innerHTML = db.map(i=>`<span>${i} &nbsp;·&nbsp; </span>`).join('');
+}
+
+/* ═══════════════════════════════════════
+   APPLY DATA → ALL UI
+═══════════════════════════════════════ */
+function applyUI(d){
+  const T = parseFloat(d.temperature);
+  const H = parseFloat(d.humidity);
+  const A = parseFloat(d.aqi);
+  const L = parseFloat(d.light);
+
+  /* Temperature */
+  if(!isNaN(T)){
+    document.getElementById('tVal').textContent = T.toFixed(1);
+    const tp = Math.max(0,Math.min(1,(T-18)/24));
+    setArc('tArc', tp);
+    document.getElementById('tBar').style.width    = (tp*100)+'%';
+    document.getElementById('tBarTxt').textContent = Math.round(tp*100)+'%';
+  }
+
+  /* Humidity */
+  if(!isNaN(H)){
+    document.getElementById('hVal').textContent = Math.round(H);
+    const hp = Math.max(0,Math.min(1,(H-30)/65));
+    setArc('hArc', hp);
+    document.getElementById('hBar').style.width    = (hp*100)+'%';
+    document.getElementById('hBarTxt').textContent = Math.round(hp*100)+'%';
+  }
+
+  /* AQI */
+  if(!isNaN(A)){
+    document.getElementById('aVal').textContent = Math.round(A);
+    setAqiArc(A/300);
+    const LABELS=['GOOD','MODERATE','UNHEALTHY*','UNHEALTHY','VERY UNHEALTHY','HAZARDOUS'];
+    const COLORS=['#00ffa3','#aaff00','#ffcc00','#ff8800','#ff1744','#9c00e0'];
+    const idx = Math.min(5,Math.floor(A/50));
+    const sb  = document.getElementById('aqiStatus');
+    sb.textContent = '● '+LABELS[idx];
+    sb.style.color = COLORS[idx];
+    sb.style.borderColor = COLORS[idx];
+    sb.style.background  = COLORS[idx]+'10';
+    document.querySelectorAll('.aqi-band').forEach((b,i)=>b.classList.toggle('active',i<=idx));
+    renderPollutants(A);
+    document.getElementById('pm25chip').textContent = `${+(A*.76).toFixed(1)} μg/m³ — ${idx<2?'Normal':'Watch'}`;
+  }
+
+  /* Light */
+  if(!isNaN(L)){
+    document.getElementById('lVal').textContent  = Math.round(L);
+    document.getElementById('ambBar').style.width = Math.min(100,L)+'%';
+    document.getElementById('irBar').style.width  = Math.min(100,L*.47)+'%';
+    document.getElementById('ambPct').textContent = Math.round(L)+'%';
+    const intensity = .15 + (L/100)*.55;
+    document.getElementById('lOrb').style.boxShadow =
+      `0 0 ${18+L*.5}px rgba(255,174,0,${intensity}),0 0 ${35+L}px rgba(255,174,0,${intensity*.35}),inset 0 0 18px rgba(255,174,0,.06)`;
+  }
+
+  /* Packets */
+  packets += Math.floor(Math.random()*5)+2;
+  document.getElementById('pkts').textContent = packets.toLocaleString();
+
+  /* Chart */
+  const lbl = new Date().toLocaleTimeString('en',{hour12:false});
+  chart.data.labels.shift(); chart.data.labels.push(lbl);
+  [[tHist,T],[hHist,H?Math.round(H):null],[aHist,A?Math.round(A):null]].forEach(([arr,v],i)=>{
+    chart.data.datasets[i].data.shift();
+    chart.data.datasets[i].data.push(isNaN(v)||v===null?null:v);
+  });
+  chart.update('none');
+
+  /* Meta */
+  document.getElementById('lastUpdated').textContent = 'SYNC '+new Date().toLocaleTimeString();
+  document.getElementById('syncChip').textContent    = 'Last: just now — OK';
+  updateTicker(d);
+}
+
+/* ═══════════════════════════════════════
+   CONNECTION STATUS
+═══════════════════════════════════════ */
+function setStatus(s){
+  const b = document.getElementById('apiBadge');
+  b.className = 'api-badge '+s;
+  if(s==='online')  b.textContent='● API LIVE';
+  if(s==='offline') b.textContent='✕ OFFLINE';
+  if(s==='pending') b.textContent='◌ CONNECTING';
+}
+
+/* ═══════════════════════════════════════
+   FETCH
+═══════════════════════════════════════ */
+async function fetchData(){
+  try {
+    const res  = await fetch(API_URL,{signal:AbortSignal.timeout(4000),headers:{Accept:'application/json'}});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const json = await res.json();
+    if(!json.success||!json.data) throw new Error('Bad response');
+    lastData = json.data; fetchCount++; fails=0;
+    setStatus('online');
+    applyUI(lastData);
+  } catch(e){
+    fails++;
+    setStatus('offline');
+    const lbl = new Date().toLocaleTimeString('en',{hour12:false});
+    chart.data.labels.shift(); chart.data.labels.push(lbl);
+    chart.data.datasets.forEach(ds=>{ds.data.shift();ds.data.push(null);});
+    chart.update('none');
+    document.getElementById('lastUpdated').textContent = 'RETRYING…';
+    document.getElementById('syncChip').textContent    = 'Connection lost…';
+    console.warn('[NEXUS] fetch failed ('+fails+'x):', e.message);
+  }
+}
+
+/* ═══════════════════════════════════════
+   BOOT
+═══════════════════════════════════════ */
+setStatus('pending');
+fetchData();
+setInterval(fetchData, POLL_MS);
+</script>
+</body>
+</html>
